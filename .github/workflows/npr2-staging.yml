@@ -1,0 +1,21 @@
+name: NPR-2 staging checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  staging:
+    if: github.repository == 'sifiroth-gif/NPR-2'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m rpg_engine.new_campaign
+      - run: python -m unittest discover -s tests -p test_new_campaign.py -v

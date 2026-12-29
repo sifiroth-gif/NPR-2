@@ -1,0 +1,92 @@
+{
+  "schema": "npr-author-direction/1",
+  "entries": [
+    {
+      "id": "writing.other_forms",
+      "scope": "writing",
+      "title": "Иные способы существования",
+      "revisions": [
+        {
+          "date": "2026-12-30",
+          "state": "interest",
+          "motive": "Мне интересно становление личности и возможность приобретения собственного опыта у человеческих и нечеловеческих существ.",
+          "aim": null,
+          "reason": "Обобщение прежней авторской направленности; не выбранная задача новой истории.",
+          "continuation": null,
+          "result": null,
+          "experience": [
+            {
+              "id": "nahar.perception",
+              "revision": 1
+            }
+          ],
+          "sources": [
+            {
+              "commit": "f00eec09c60714ae87b0423e85965a0bfb301851",
+              "path": "campaigns/shiki/author/DIRECTION.json",
+              "blob": "c59a828798a3caf05ed84fc8f5115615bd6d40f5"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "writing.after_goals",
+      "scope": "writing",
+      "title": "Жизнь после прежней сверхцели",
+      "revisions": [
+        {
+          "date": "2026-12-30",
+          "state": "interest",
+          "motive": "Мне интересно, кем становится человек, когда прежняя сверхцель достигнута, невозможна или утратила смысл.",
+          "aim": null,
+          "reason": "Обобщение прежней авторской направленности; не выбранная задача новой истории.",
+          "continuation": null,
+          "result": null,
+          "experience": [
+            {
+              "id": "regulation.open_outcome",
+              "revision": 1
+            }
+          ],
+          "sources": [
+            {
+              "commit": "f00eec09c60714ae87b0423e85965a0bfb301851",
+              "path": "campaigns/shiki/author/DIRECTION.json",
+              "blob": "c59a828798a3caf05ed84fc8f5115615bd6d40f5"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "writing.independent_life",
+      "scope": "writing",
+      "title": "Самостоятельность чужой жизни",
+      "revisions": [
+        {
+          "date": "2026-12-30",
+          "state": "interest",
+          "motive": "Мне интересны собственные дела и несовпадающие мотивы людей и других существ вне их роли относительно героя.",
+          "aim": null,
+          "reason": "Обобщение прежней авторской направленности; не выбранная задача новой истории.",
+          "continuation": null,
+          "result": null,
+          "experience": [
+            {
+              "id": "ordinary.independent_life",
+              "revision": 1
+            }
+          ],
+          "sources": [
+            {
+              "commit": "f00eec09c60714ae87b0423e85965a0bfb301851",
+              "path": "campaigns/shiki/author/DIRECTION.json",
+              "blob": "c59a828798a3caf05ed84fc8f5115615bd6d40f5"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -498,6 +498,8 @@ def run(args):
 def main(argv=None):
     args = parser().parse_args(argv)
     try:
+        from . import new_campaign
+        new_campaign.guard_cli(args.command)
         result = run(args)
     except (OSError, ValueError, RuntimeError, sqlite3.Error, TimeoutExpired) as exc:
         print(f"rpg_engine: {exc}", file=sys.stderr)
