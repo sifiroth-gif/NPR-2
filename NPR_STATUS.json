@@ -1,0 +1,11 @@
+{
+  "schema": "npr2-staging/1",
+  "repository": "sifiroth-gif/NPR-2",
+  "campaign_id": "new",
+  "status": "unconfigured",
+  "started": false,
+  "turns": 0,
+  "world": null,
+  "player": null,
+  "runtime": null
+}

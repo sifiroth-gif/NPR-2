@@ -1,7 +1,3 @@
-# NPR-2
+# NPR-2 game state reservation
 
-Независимый интерактивный роман. **Подготовлен к разработке новой кампании, игра не начата.**
-
-[Активные инструкции](AGENTS.md) · [Манифест](CAMPAIGN.json) · [Авторское ядро](campaigns/new/GM_CORE.md) · [План адаптации](docs/NPR2_SETUP.md).
-
-Проверка: `python -m rpg_engine.new_campaign`. Игровые команды до настройки заблокированы. Историческая документация и код старой игры сохранены для переноса, не загружаются как канон.
+No game exists yet. The marker is not a playable snapshot, HOT, TURN or a SQLite database. Do not initialize before explicit player authorization and verified independent runtime.
