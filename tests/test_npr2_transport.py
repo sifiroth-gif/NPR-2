@@ -56,6 +56,48 @@ class PublicTransportTests(unittest.TestCase):
             self.assertEqual(Campaign(final).entry("turn","turn.1")["text"],prose)
             self.assertEqual(Campaign(final).verify()["revision"],2)
 
+    def test_play_atomic_and_idempotent(self):
+        with tempfile.TemporaryDirectory() as d, patch.dict(os.environ, {
+            "GIT_AUTHOR_NAME":"Test","GIT_AUTHOR_EMAIL":"test@example.invalid",
+            "GIT_COMMITTER_NAME":"Test","GIT_COMMITTER_EMAIL":"test@example.invalid"}):
+            root=Path(d); remote=root/"remote.git"
+            gs.git(root,"init","--bare",str(remote))
+            game=Campaign.create(root/"seed.sqlite",{
+                "id":"new","title":"Synthetic","start_at":"1830-01-01T10:00:00",
+                "location":"test","player":{"id":"p","name":"Test"},"rules":t.PROFILES})
+            state=gs.save(game,str(remote),t.STATE,"new")
+            def head():
+                return gs.git(root,"ls-remote",str(remote),"refs/heads/"+t.STATE).decode().split()[0]
+            base=head()
+            packet={"id":"turn.1","expected_revision":0,"at":"1830-01-01T10:00:01",
+                "location":"test","player_input":"Read.","text":"Exact prose.","magic_checks":[]}
+            request={"schema":t.SCHEMA,"nonce":"play0001","base":base,"instance":state["instance"],
+                "op":"play","payload":{"packet":packet}}
+            def run(r):
+                return t.execute(r,ROOT,remote=str(remote),synthetic=True)
+            bad=dict(packet); del bad["magic_checks"]
+            with self.assertRaises(ValueError):
+                run({**request,"nonce":"invalid01","payload":{"packet":bad}})
+            self.assertEqual(head(),base)
+            result=run(request)
+            accepted=head()
+            self.assertNotEqual(base,accepted)
+            self.assertEqual(result["revision"],1)
+            self.assertEqual(result["result"]["status"],"confirmed")
+            self.assertEqual(result["result"]["text"],packet["text"])
+            self.assertEqual(run(request),result)
+            self.assertEqual(head(),accepted)
+            with self.assertRaises(ConflictError):
+                run({**request,"payload":{"packet":{**packet,"text":"Changed."}}})
+            with self.assertRaises(ConflictError):
+                run({**request,"nonce":"stale001"})
+            final=root/"restored.sqlite"
+            gs.load(str(remote),t.STATE,final)
+            restored=Campaign(final)
+            self.assertEqual(restored.entry("turn","turn.1")["text"],packet["text"])
+            self.assertEqual(restored.verify()["revision"],1)
+            self.assertFalse(restored.verify()["pending"])
+
     def test_production_gate(self):
         request={"schema":t.SCHEMA,"nonce":"test0001","base":"a"*40,"instance":"b"*64,"op":"context","payload":{}}
         import json
