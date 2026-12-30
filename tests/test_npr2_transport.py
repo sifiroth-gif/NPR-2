@@ -46,6 +46,8 @@ class PublicTransportTests(unittest.TestCase):
             self.assertEqual(closed["revision"],2)
             recalled=run(req("receipt01","receipt",{"turn_id":"turn.1"}))
             self.assertEqual(recalled["result"]["text"],prose)
+            again=run(req("confirm02","confirm",{"turn_id":"turn.1","draft_sha":draft["result"]["draft_sha"]}))
+            self.assertEqual(again["result"]["text"],prose)
             context=run(req("context01","context",{"query":"silver letter"}))
             self.assertEqual(context["result"]["live"]["revision"],2)
             self.assertEqual(run(r),roll)

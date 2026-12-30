@@ -118,7 +118,7 @@ def revision_value(value):
 
 def turn_value(packet):
     world.fields(packet, ("id", "expected_revision", "at", "location", "player_input", "text"),
-                 ("events", "input_mode", "scene", "source_ref", "source_status", "memory_gate", "magic_checks"), label="turn")
+                 ("events", "input_mode", "scene", "source_ref", "source_status", "memory_gate", "magic_checks", "echo_return"), label="turn")
     world.id_value(packet["id"], "turn id")
     revision_value(packet["expected_revision"])
     world.time_value(packet["at"], "turn at")
@@ -273,6 +273,9 @@ def require_clear_time(con, at):
 def apply_turn_events(con, current, packet):
     from . import magic_bridge
     magic = magic_bridge.verify_turn(con, current, packet)
+    if "echo_return" in packet:
+        from . import npr2_echo
+        npr2_echo.validate_return(con, current, packet["echo_return"])
     cursor = current["at"]
     if packet["at"] < cursor:
         raise ValueError("the scene clock cannot move backwards")
@@ -336,7 +339,7 @@ def public_entry(row, audience):
         item["source_status"] = details.get("source_status", "reconstructed" if
             row["body"].startswith("[Восстановление из сыгранного диалога]") else "recorded")
         if audience == "gm":
-            item.update({key: details[key] for key in ("scene", "source_ref", "magic_checks") if key in details})
+            item.update({key: details[key] for key in ("scene", "source_ref", "magic_checks", "echo_return") if key in details})
     elif audience == "gm":
         item.update(json.loads(row["details"]))
         item["visibility"] = row["visibility"]
@@ -449,7 +452,7 @@ class Campaign:
             if old is not None:
                 if json.loads(old["details"])["packet_sha"] != world.sha_json(packet):
                     raise ConflictError("turn id already confirmed with different content")
-                return confirmed_receipt(old)
+                return confirmed_receipt(compaction.recover(con, old))
             current = state(con)
             require_revision(current, packet["expected_revision"])
             campaign_id = json.loads(current["setup_json"])["id"]
@@ -505,7 +508,7 @@ class Campaign:
         with self.connection(write=True) as con:
             old = journal_entry(con, "turn", turn_id)
             if old is not None:
-                result = confirmed_receipt(old)
+                result = confirmed_receipt(compaction.recover(con, old))
                 if result["draft_sha"] != draft_sha:
                     raise ConflictError("turn was confirmed with a different receipt")
                 return result
@@ -523,6 +526,8 @@ class Campaign:
                                                             "memory_gate") if key in packet})
             if magic is not None:
                 details["magic_checks"] = magic
+            if "echo_return" in packet:
+                details["echo_return"] = packet["echo_return"]
             append_entry(con, entry_id=turn_id, kind="turn", revision=revision,
                          session=current["session"], at=packet["at"], visibility="player_known",
                          body=packet["text"], details=details, player_input=packet["player_input"])

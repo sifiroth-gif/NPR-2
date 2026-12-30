@@ -26,4 +26,27 @@ jobs:
       - run: python -m unittest discover -s tests -p 'test_private_*.py' -v
       - run: python -m unittest discover -s tests -p test_git_state.py -v
       - run: python -m unittest discover -s tests -p test_npr2_transport.py -v
+      - run: python -m unittest discover -s tests -p test_npr2_echo.py -v
       - run: python -m rpg_engine.new_campaign
+
+  e5:
+    if: github.repository == 'sifiroth-gif/NPR-2'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NPR2_TEST_E5: /tmp/npr2-e5
+      NPR_E5_THREADS: '2'
+      HF_HUB_DISABLE_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/cache@v4
+        with:
+          path: /tmp/npr2-e5
+          key: npr2-e5-ffdcc22a9a5c973ef0470385cef91e1ecb461d9f
+      - run: python -m pip install 'numpy<3' 'onnxruntime<2' 'tokenizers<1' 'huggingface_hub<2'
+      - run: python -m unittest discover -s tests -p test_npr2_semantic.py -v

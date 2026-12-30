@@ -108,15 +108,27 @@ def execute(request, code_root, *, remote=REMOTE, synthetic=False, semantic_mode
                 or any(rules.get(k) != v for k,v in PROFILES.items())):
             raise ValueError("wrong campaign instance or profiles")
         semantic = encoder = None
+        semantic_failed = False
+        cache_path = "recovery/semantic.sqlite"
         if semantic_model is not None and request["op"] == "context":
             from . import semantic_recall
+            import sqlite3
             model, pin = semantic_model
-            cache = root / ".git" / "recall.sqlite"
-            semantic_recall.build(game, cache, model, pin)
-            semantic = (cache, model, pin)
-            encoder = semantic_recall._encoder(model, pin)
+            cache = root / cache_path
+            cache.parent.mkdir(parents=True, exist_ok=True)
+            if cache_path in paths:
+                cache.write_bytes(gs.git(root, "show", f"{head}:{cache_path}"))
+            try:
+                semantic_recall.build(game, cache, model, pin)
+                semantic = (cache, model, pin)
+                encoder = semantic_recall._encoder(model, pin)
+            except (OSError, ValueError, RuntimeError, ImportError, sqlite3.Error):
+                semantic = encoder = None
+                semantic_failed = True
         # Exact response is not released before successful CAS of database + receipt.
         answer = dispatch(game, code_root, request, root, semantic=semantic, author_encoder=encoder)
+        if semantic_failed:
+            answer["semantic"] = "unavailable_or_stale"
         snapshot = root / ".git" / "snapshot.sqlite"
         info = game.checkpoint(snapshot)
         info.pop("path")
@@ -136,6 +148,8 @@ def execute(request, code_root, *, remote=REMOTE, synthetic=False, semantic_mode
         additions = [gs.DATABASE, gs.MANIFEST, receipt_path]
         if mirrored:
             additions.append(gs.TRANSPORT)
+        if semantic is not None:
+            additions.append(cache_path)
         if (root / "archive").is_dir():
             additions.append("archive")
         gs.git(root, "add", "-f", "--", *additions)

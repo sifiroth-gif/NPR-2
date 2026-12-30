@@ -56,6 +56,10 @@ def _encoder(model, expected):
         raise ValueError("the model SHA-256 must be pinned")
     if model_id(model) != expected:
         raise ValueError("offline model directory differs from the pinned SHA-256")
+    # Prefer the same pinned CPU ONNX E5 encoder as NPR literary memory.
+    if (Path(model) / "model.onnx").is_file() and (Path(model) / "tokenizer.json").is_file():
+        from . import meaning
+        return meaning._Onnx(Path(model))
     os.environ["HF_HUB_OFFLINE"] = "1"
     os.environ["TRANSFORMERS_OFFLINE"] = "1"
     os.environ["HF_HUB_DISABLE_TELEMETRY"] = "1"
