@@ -19,7 +19,7 @@ REMOTE = "https://github.com/sifiroth-gif/NPR-2.git"
 STATE = "game-state/new"
 NONCE = re.compile(r"[A-Za-z0-9_-]{8,100}\Z")
 SHA = re.compile(r"[0-9a-f]{40}\Z")
-OPS = {"context", "roll", "prepare", "confirm", "play", "reopen", "receipt", "close", "remember"}
+OPS = {"context", "roll", "prepare", "confirm", "play", "reopen", "receipt", "close", "remember", "direct"}
 
 
 def validate(request):
@@ -48,10 +48,15 @@ def dispatch(game, code_root, request, folder, *, semantic=None, author_encoder=
         world.fields(p, ("packet",), label=op)
         answer = game.prepare(p["packet"])
         return {k:v for k,v in answer.items() if k != "text" or answer["status"] == "confirmed"}
-    if op == "play":
+    if op in ("play", "direct"):
         # Both steps use the isolated working database. Neither is published
         # until execute() verifies the checkpoint and publishes one CAS receipt.
-        world.fields(p, ("packet",), label=op)
+        if op == "direct":
+            world.fields(p, ("packet", "predecessor"), label=op)
+            if any(magic_rules.roll_request(c) is not None for c in p["packet"].get("magic_checks", [])):
+                raise ValueError("uncertain magic requires the regular roll transport")
+        else:
+            world.fields(p, ("packet",), label=op)
         prepared = game.prepare(p["packet"])
         if prepared["status"] == "confirmed":
             return prepared
@@ -110,7 +115,23 @@ def execute(request, code_root, *, remote=REMOTE, synthetic=False, semantic_mode
             if saved["request_sha"] != digest or saved["instance"] != request["instance"]:
                 raise ConflictError("nonce already belongs to another request")
             return saved
-        if head != request["base"]:
+        predecessor = request["payload"].get("predecessor") if request["op"] == "direct" else None
+        if predecessor is not None:
+            if not isinstance(predecessor, str) or not NONCE.fullmatch(predecessor):
+                raise ValueError("invalid direct predecessor")
+            prior_path = "receipts/" + predecessor + ".json"
+            if prior_path not in paths:
+                raise ConflictError("direct predecessor has not been applied")
+            prior = json.loads(gs.git(root, "show", f"{head}:{prior_path}"))
+            current = json.loads(gs.git(root, "show", f"{head}:{gs.MANIFEST}"))
+            if (prior["instance"] != request["instance"]
+                    or prior["revision"] != current["revision"]
+                    or prior["generation"] != current["generation"]
+                    or prior["result"].get("status") != "confirmed"
+                    or current["pending"]
+                    or request["payload"]["packet"]["expected_revision"] != prior["revision"]):
+                raise ConflictError("direct predecessor is not the latest unchanged confirmed state")
+        elif head != request["base"]:
             raise ConflictError("state advanced; obtain current context; never replay with new nonce blindly")
         gs.git(root, "read-tree", head)
         before = root / ".git" / "before.sqlite"
