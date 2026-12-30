@@ -11,10 +11,10 @@ import sqlite3
 import struct
 import tempfile
 
-from . import world
+from . import world, compaction
 from .engine import state
 
-FORMAT = "npr-recall/1"
+FORMAT = "npr-recall/2"  # embeddings of recovered exact sources, not compact surrogates
 WIDTH, STEP = 560, 430
 SCHEMA = """
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -120,7 +120,9 @@ def build(game, cache, model, expected):
         with closing(sqlite3.connect(candidate)) as index, index:
             index.executescript(SCHEMA)
             index.executemany("INSERT INTO meta VALUES (?,?)", manifest.items())
-            for row in source.execute("SELECT seq,body,player_input FROM journal ORDER BY seq"):
+            recovered = {}
+            for stored in source.execute("SELECT * FROM journal ORDER BY seq"):
+                row = compaction.recover(source, stored, cache=recovered)
                 # Separate overlapping passages for response and player input.
                 body = row["body"] + "\n" + row["player_input"]
                 digest = world.sha(body.encode("utf-8"))
@@ -159,8 +161,9 @@ def candidates(con, cache, model, expected, query, *, audience, limit, session,
         condition, args, _, _ = _conditions(
             con, audience=audience, entities=entities, session=session, since=since, until=until,
             include_superseded=include_superseded)
-        permitted = {row["seq"]: row for row in con.execute(
-            f"SELECT j.seq,j.body,j.player_input FROM journal j WHERE {condition}", args)}
+        recovered = {}
+        permitted = {row["seq"]: compaction.recover(con, row, cache=recovered)
+                     for row in con.execute(f"SELECT j.* FROM journal j WHERE {condition}", args)}
         best = {}
         for row in index.execute("SELECT * FROM vectors"):
             source = permitted.get(row["seq"])

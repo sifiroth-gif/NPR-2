@@ -54,7 +54,7 @@ def load(path=PATH, *, memory=None):
     return validate(json.loads(path.read_text(encoding="utf-8")), memory)
 
 
-def project(data, memory, *, cursor, cues=(), scope="writing"):
+def project(data, memory, *, cursor, cues=(), scope="writing", education=False):
     """Read current meanings. No automatic decay, appraisal or update.
 
     Background and explicit carryover survive object changes. A particular
@@ -64,7 +64,7 @@ def project(data, memory, *, cursor, cues=(), scope="writing"):
     """
     validate(data, memory)
     ceiling = attention._ordinal(cursor)
-    _require(ceiling is not None, "valid cursor required")
+    _require(ceiling is not None or education, "valid cursor required")
     _require(isinstance(cues, (list, tuple, set)) and
              all(isinstance(i, str) for i in cues), "cue identities")
     cues = set(cues)
@@ -75,7 +75,7 @@ def project(data, memory, *, cursor, cues=(), scope="writing"):
             continue
         note = notes[row["note"]]
         latest = note["revisions"][-1]
-        if latest["status"] != "working" or not experience.game_sources_within(experience.note_sources(note), cursor):
+        if latest["status"] != "working" or (not education and not experience.game_sources_within(experience.note_sources(note), cursor)):
             continue
         kind = row["kind"]
         matches = sorted(cues.intersection([row["note"], *row["cues"]]))

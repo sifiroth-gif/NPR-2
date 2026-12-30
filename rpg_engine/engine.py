@@ -550,6 +550,11 @@ class Campaign:
             return {"number": number, "started_revision": revision,
                     "at": current["at"], "location": current["location"]}
 
+    def npr2_context(self, root, **kwargs):
+        """Explicit trusted GM-only context, independent of legacy HOT."""
+        from . import npr2_context
+        return npr2_context.build(self, root, **kwargs)
+
     def context(self, *, audience="player", recent=3):
         audience_value(audience)
         limit_value(recent, 0, 50)

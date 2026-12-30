@@ -21,10 +21,10 @@ def _terms(text):
     return {heuristic_history.stem(w) for w in heuristic_history.tokens(text)}
 
 
-def _documents(memory, cursor):
+def _documents(memory, cursor, *, education=False):
     """Only scene-grounded current readings in the writer's temporal scope."""
     ceiling = _ordinal(cursor)
-    if ceiling is None:
+    if ceiling is None and not education:
         raise ValueError("valid cursor required")
     result = {}
     for note in experience.validate(memory)["notes"]:
@@ -35,7 +35,12 @@ def _documents(memory, cursor):
         turns = [_source_turn(s) for s in sources]
         # Research and mixed-scope notes remain accessible by ID, but are
         # deliberately not injected as literary associations.
-        if not turns or any(t is None or _ordinal(t) > ceiling for t in turns):
+        if education:
+            # Caller has separately verified the historical education namespace.
+            if not sources or any(t is not None for t in turns):
+                continue
+            turns = []
+        elif not turns or any(t is None or _ordinal(t) > ceiling for t in turns):
             continue
         text = "\n".join((note["title"], note["observation"], latest["meaning"]))
         result[note["id"]] = (note, turns, text)
@@ -59,7 +64,7 @@ def _cosine(left, right):
     return sum(x * y for x, y in zip(left, right)) / (a * b) if a and b else 0.0
 
 
-def search(memory, aims, query, *, cursor, anchors=(), limit=3, enc=None):
+def search(memory, aims, query, *, cursor, anchors=(), limit=3, enc=None, education=False):
     """Focus and separate one-hop periphery. No candidate becomes an instruction.
 
     An anchor must be an accepted source address supplied by the caller.
@@ -69,14 +74,15 @@ def search(memory, aims, query, *, cursor, anchors=(), limit=3, enc=None):
         raise ValueError("invalid retrieval limit")
     if not isinstance(query, str):
         raise ValueError("query must be text")
-    docs = _documents(memory, cursor)
-    active = direction.current(direction.at_cursor(aims, memory, cursor), memory, scope="writing")
+    docs = _documents(memory, cursor, education=education)
+    eligible = aims if education else direction.at_cursor(aims, memory, cursor)
+    active = direction.current(eligible, memory, scope="writing")
     interests = {}
     for row in active:
         if row["state"] in ("interest", "chosen"):
             for link in row["experience"]:
                 interests.setdefault(link["id"], []).append(row["id"])
-    anchors = {t for t in anchors if _ordinal(t) is not None
+    anchors = set() if education else {t for t in anchors if _ordinal(t) is not None
                and _ordinal(t) <= _ordinal(cursor)}
     qterms = _terms(query)
     doc_terms = {i: _terms(v[2]) for i, v in docs.items()}
