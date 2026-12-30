@@ -38,6 +38,17 @@ class NPR2ContextTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 game.npr2_context(ROOT)
 
+    def test_later_author_meaning_takes_precedence(self):
+        inherited = {"direction": [{"id": "aim"}], "focus": [{"id": "note"}],
+                     "peripheral": [], "affect": {"background": [{"id": "note"}]}}
+        new = {"superseded": [{"kind": "direction", "id": "aim"},
+                              {"kind": "experience", "id": "note"}]}
+        view = npr2_context._overlay_education(inherited, new)
+        self.assertEqual(view["direction"], [])
+        self.assertEqual(view["focus"], [])
+        self.assertEqual(view["affect"]["background"], [])
+        self.assertEqual(inherited["direction"], [{"id": "aim"}])
+
     def test_echo_not_recent_or_reconstructed(self):
         row = dict(kind="turn", session=1, id="a", source_status="recorded")
         self.assertIsNone(npr2_context._echo([row], {"a"}, 2))

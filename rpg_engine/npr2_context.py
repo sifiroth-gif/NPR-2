@@ -18,6 +18,19 @@ def _echo(matches, recent_ids, session):
     return None
 
 
+def _overlay_education(education, development):
+    """An explicit later interpretation takes precedence over inherited active views."""
+    replaced = {(r["kind"], r["id"]) for r in development["superseded"]}
+    result = dict(education)
+    result["direction"] = [r for r in education["direction"] if ("direction", r["id"]) not in replaced]
+    for key in ("focus", "peripheral"):
+        result[key] = [r for r in education[key] if ("experience", r["id"]) not in replaced]
+    result["affect"] = {kind: [r for r in rows if ("affect", r["id"]) not in replaced
+                              and ("experience", r["id"]) not in replaced]
+                        for kind, rows in education["affect"].items()}
+    return result
+
+
 def build(game, root, *, query="", subjects=(), until=None, semantic=None,
           author_encoder=None, recent=3, limit=8):
     """Trusted GM use only. Never pass this package to a player projection.
@@ -78,8 +91,9 @@ def build(game, root, *, query="", subjects=(), until=None, semantic=None,
                 "facts": [dict(row) for row in con.execute("SELECT * FROM facts WHERE subject=? ORDER BY name", (ident,))],
                 "beliefs": [dict(row) for row in con.execute("SELECT * FROM beliefs WHERE actor=? ORDER BY topic", (ident,))],
             }
+        development = author_ledger.project(con)
         return {"schema": PROFILE, "visibility": "gm_only", "live": live,
-                "author_education": author, "author_development": author_ledger.project(con),
+                "author_education": _overlay_education(author, development), "author_development": development,
                 "actors": actors, "memory": notes,
                 "recall": recalled, "semantic": status,
                 "echo": _echo(recalled["matches"], prior, current["session"]),

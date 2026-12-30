@@ -104,7 +104,7 @@ def project(con):
     This is author-only, not a world fact, a directive, or actor knowledge.
     """
     if not _exists(con):
-        return {"latest": None, "current": [], "reviews": 0}
+        return {"latest": None, "current": [], "superseded": [], "reviews": 0}
     latest, values, count = None, {}, 0
     for row in con.execute("SELECT * FROM npr2_author_reviews ORDER BY session"):
         data = json.loads(row["body"])
@@ -117,4 +117,4 @@ def project(con):
         latest = row["digest"]
         count += 1
     return {"latest": latest, "current": [v for v in values.values() if v["status"] == "current"],
-            "reviews": count}
+            "superseded": [{"kind": k, "id": i} for k, i in values], "reviews": count}
