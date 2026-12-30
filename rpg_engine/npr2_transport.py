@@ -19,7 +19,7 @@ REMOTE = "https://github.com/sifiroth-gif/NPR-2.git"
 STATE = "game-state/new"
 NONCE = re.compile(r"[A-Za-z0-9_-]{8,100}\Z")
 SHA = re.compile(r"[0-9a-f]{40}\Z")
-OPS = {"context", "roll", "prepare", "confirm", "reopen", "receipt", "close"}
+OPS = {"context", "roll", "prepare", "confirm", "play", "reopen", "receipt", "close"}
 
 
 def validate(request):
@@ -48,6 +48,14 @@ def dispatch(game, code_root, request, folder, *, semantic=None, author_encoder=
         world.fields(p, ("packet",), label=op)
         answer = game.prepare(p["packet"])
         return {k:v for k,v in answer.items() if k != "text" or answer["status"] == "confirmed"}
+    if op == "play":
+        # Both steps use the isolated working database. Neither is published
+        # until execute() verifies the checkpoint and publishes one CAS receipt.
+        world.fields(p, ("packet",), label=op)
+        prepared = game.prepare(p["packet"])
+        if prepared["status"] == "confirmed":
+            return prepared
+        return game.confirm(p["packet"]["id"], prepared["draft_sha"])
     if op in ("confirm", "reopen"):
         world.fields(p, ("turn_id", "draft_sha"), label=op)
         return getattr(game, op)(p["turn_id"], p["draft_sha"])
