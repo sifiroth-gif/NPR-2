@@ -39,6 +39,13 @@ def propose(con, query, *, at, semantic=None):
     if gap:
         return None
     recent = {r["id"] for r in turns[:RECENT]}
+    # Frequent current-scene language is not a distinctive old motif.
+    recent_frequency = Counter()
+    recent_cache = {}
+    for ident in recent:
+        row = con.execute("SELECT * FROM journal WHERE kind='turn' AND id=?", (ident,)).fetchone()
+        exact = compaction.recover(con, row, cache=recent_cache)
+        recent_frequency.update(_terms(exact["body"] + " " + exact["player_input"]))
     # Search independently of the current roster: absent people and old things
     # are precisely what an echo can return. Only accepted player-known sources.
     recall = history.recall(con, query=query, audience="player", until=at,
@@ -55,7 +62,7 @@ def propose(con, query, *, at, semantic=None):
         terms = _terms(exact["body"] + " " + exact["player_input"])
         candidates.append((match, terms))
     freq = Counter(w for _, terms in candidates for w in terms)
-    q = _terms(query)
+    q = {w for w in _terms(query) if recent_frequency[w] < 2}
     ranked = []
     for match, terms in candidates:
         shared = q & terms

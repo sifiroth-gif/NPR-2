@@ -55,7 +55,7 @@ def check(root=ROOT):
             "recovery/HOT.json", "archive", "memory", "NPR_REQUEST.json", "NPR_RESULT.json")):
         raise ValueError("unexpected live game artifact")
     workflows = {p.name for p in (root / ".github/workflows").glob("*") if p.is_file()}
-    if workflows != {"npr2-staging.yml"}:
+    if workflows != {"npr2-staging.yml", "npr2-command.yml"}:
         raise ValueError("unexpected active workflows: " + str(workflows))
     a = author_snapshot(root)
     sources = []

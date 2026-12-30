@@ -27,6 +27,7 @@ jobs:
       - run: python -m unittest discover -s tests -p test_git_state.py -v
       - run: python -m unittest discover -s tests -p test_npr2_transport.py -v
       - run: python -m unittest discover -s tests -p test_npr2_echo.py -v
+      - run: python -m unittest discover -s tests -p test_npr2_worker.py -v
       - run: python -m rpg_engine.new_campaign
 
   e5:
