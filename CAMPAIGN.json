@@ -2,8 +2,8 @@
   "schema": "npr2-campaign/1",
   "repository": "sifiroth-gif/NPR-2",
   "campaign_id": "new",
-  "status": "initializing",
-  "started": false,
+  "status": "active",
+  "started": true,
   "world": "Harry Potter — Hogwarts 1830/31",
   "player": {
     "id": "alastair",
