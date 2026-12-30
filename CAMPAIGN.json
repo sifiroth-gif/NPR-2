@@ -2,15 +2,20 @@
   "schema": "npr2-campaign/1",
   "repository": "sifiroth-gif/NPR-2",
   "campaign_id": "new",
-  "status": "unconfigured",
+  "status": "initializing",
   "started": false,
-  "world": null,
-  "player": null,
-  "runtime": null,
+  "world": "Поттериана, Дурмстранг, 1830/31",
+  "player": {
+    "id": "morten",
+    "name": "Мортен Тотенвальд"
+  },
+  "runtime": "npr2-git/1",
   "game_state_branch": "game-state/new",
   "command_branch": "npr/chat",
   "source_repository": "sifiroth-gif/NPR",
   "source_commit": "f00eec09c60714ae87b0423e85965a0bfb301851",
   "author_path": "campaigns/new/author",
-  "legacy_paths_are_reference_only": true
+  "legacy_paths_are_reference_only": true,
+  "start_nonce": "morten-s01-bootstrap",
+  "setup_sha256": "7254fe1a3b653f7aac88367edec3b74121ca8b2345cbefebcebec0076e8d0ff2"
 }
