@@ -539,6 +539,9 @@ class Campaign:
             if recorded is not None:
                 return dict(recorded)
             current = state(con)
+            from . import author_ledger
+            if author_ledger.enabled(current):
+                raise ValueError("NPR-2 must close the exact session with an author review")
             require_revision(current, expected_revision)
             if con.execute("SELECT 1 FROM pending").fetchone() is not None:
                 raise ConflictError("complete the working turn before opening another session")

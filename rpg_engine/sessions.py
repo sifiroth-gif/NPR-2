@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 import tempfile
 
-from . import continuity, transcripts, world, compaction
+from . import continuity, transcripts, world, compaction, author_ledger
 from .engine import ConflictError, require_revision, revision_value, state
 
 
@@ -51,13 +51,14 @@ def write_export(path, data):
         Path(name).unlink(missing_ok=True)
 
 
-def close(game, expected, destination, transcript=None):
+def close(game, expected, destination, transcript=None, author_review=None):
     revision_value(expected)
     with game.connection(write=True) as con:
         current = state(con)
         receipt = con.execute("SELECT * FROM session_exports WHERE revision=?", (expected,)).fetchone()
         if receipt:
             number = receipt["session"]
+            author_digest = author_ledger.verify_retry(con, current, number, author_review)
             if transcript is not None:
                 stored = transcripts.rows(con, number)
                 if not stored or json.loads(stored[0]["details"])["transcript"]["digest"] != world.sha_json(transcript):
@@ -74,6 +75,7 @@ def close(game, expected, destination, transcript=None):
                 start = con.execute("SELECT at FROM sessions WHERE number=?", (number,)).fetchone()[0]
                 transcripts.validate(transcript, number, start, current["at"])
                 transcripts.index(con, transcript, expected)
+            author_digest = author_ledger.record_close(con, current, author_review)
         data = export_session(con, number)
         digest = world.sha(data)
         if receipt and receipt["sha256"] != digest:
@@ -96,4 +98,5 @@ def close(game, expected, destination, transcript=None):
                                archive_sha256=digest)
         return {"closed": number, "next_session": number + 1, "revision": expected + 1,
                 "export": str(destination), "sha256": digest,
-                "continuity": continuity.notes(con, limit=10)}
+                "continuity": continuity.notes(con, limit=10),
+                **({"author_review": author_digest} if author_digest is not None else {})}

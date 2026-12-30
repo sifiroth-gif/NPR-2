@@ -1,7 +1,7 @@
 """Read-only, coherent NPR-2 GM context; no old campaign state imports."""
 import json
 from pathlib import Path
-from . import autonomy, continuity, history, semantic_recall, new_author, world
+from . import autonomy, continuity, history, semantic_recall, new_author, world, author_ledger
 from .engine import state
 
 PROFILE = "npr2-context/1"
@@ -79,7 +79,8 @@ def build(game, root, *, query="", subjects=(), until=None, semantic=None,
                 "beliefs": [dict(row) for row in con.execute("SELECT * FROM beliefs WHERE actor=? ORDER BY topic", (ident,))],
             }
         return {"schema": PROFILE, "visibility": "gm_only", "live": live,
-                "author_education": author, "actors": actors, "memory": notes,
+                "author_education": author, "author_development": author_ledger.project(con),
+                "actors": actors, "memory": notes,
                 "recall": recalled, "semantic": status,
                 "echo": _echo(recalled["matches"], prior, current["session"]),
                 "autonomy": autonomy.queue(con, at=at, until=target),
