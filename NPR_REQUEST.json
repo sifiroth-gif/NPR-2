@@ -1,21 +1,26 @@
 {
   "schema": "npr2-git/1",
-  "nonce": "alastair-s01-t073-staff-context",
-  "base": "9460e4706a33f900d3e66db7aebc4be5f5a8c375",
+  "nonce": "alastair-s01-t107-roll",
+  "base": "bfec59c5a449830407d02ba97ea9516c23d4dbcf",
   "instance": "4b00ea1e1fddf55f4e1b7238dc980abf31abd413d85b0ea2430946d44be6c51a",
-  "op": "context",
+  "op": "roll",
   "payload": {
-    "query": "Имена преподавателей Хогвартса 1830: декан Слизерина, преподаватель зельеварения, состав педагогов, факультеты, Vane McRae Ashford",
-    "subjects": [
-      "school",
-      "alastair",
-      "vane",
-      "mcrae",
-      "ashford",
-      "hart"
-    ],
-    "until": "1830-09-02T10:15:00",
-    "recent": 2,
-    "limit": 20
+    "contract": {
+      "schema": "npr2-magic-check/1",
+      "turn_id": "s01.text.107",
+      "check_id": "lumos-maxima-detached",
+      "revision": 106,
+      "effect": "Люмос Максима: создание отделённого от палочки источника света",
+      "mode": "cast",
+      "availability": "established",
+      "knowledge": "practised",
+      "missing": [],
+      "evidence": "Игрок знает заклинание; по установленному правилу Аластар владеет им на ступени 3/5. Уверенный обычный Люмос, совместимая палочка, спокойная аудитория; отделённый источник требует более сложного управления.",
+      "chance": 78,
+      "success": "Светящийся шар отделяется от палочки и сохраняет самостоятельное свечение.",
+      "failure": "Яркое свечение возникает, но отделённый источник не удерживается и гаснет.",
+      "status": "check",
+      "digest": "3ca954b919bf371853e300acb1d32d690198c0ef94971b97b16b377c94b160ba"
+    }
   }
 }
