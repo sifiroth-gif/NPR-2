@@ -19,7 +19,7 @@ REMOTE = "https://github.com/sifiroth-gif/NPR-2.git"
 STATE = "game-state/new"
 NONCE = re.compile(r"[A-Za-z0-9_-]{8,100}\Z")
 SHA = re.compile(r"[0-9a-f]{40}\Z")
-OPS = {"context", "roll", "prepare", "confirm", "play", "reopen", "receipt", "close"}
+OPS = {"context", "roll", "prepare", "confirm", "play", "reopen", "receipt", "close", "remember"}
 
 
 def validate(request):
@@ -62,6 +62,13 @@ def dispatch(game, code_root, request, folder, *, semantic=None, author_encoder=
     if op == "receipt":
         world.fields(p, ("turn_id",), label=op)
         return game.entry("turn", p["turn_id"], audience="player")
+    if op == "remember":
+        world.fields(p, ("expected_revision", "event"), label=op)
+        event = p["event"]
+        if (not event.get("operations") or not event.get("based_on")
+                or any(item.get("op") != "remember" for item in event["operations"])):
+            raise ValueError("memory review requires source links and remember operations only")
+        return game.record_review(event, p["expected_revision"])
     if op == "close":
         world.fields(p, ("expected_revision", "author_review"), label=op)
         with game.connection() as con:
@@ -124,7 +131,15 @@ def execute(request, code_root, *, remote=REMOTE, synthetic=False, semantic_mode
             model, pin = semantic_model
             cache = root / cache_path
             cache.parent.mkdir(parents=True, exist_ok=True)
-            if cache_path in paths:
+            # Reuse the independent fold index when it belongs to this instance.
+            memory_head = gs.fetch_state(root, str(remote), "refs/heads/memory/new")
+            if memory_head:
+                memory_paths = gs.git(root, "ls-tree", "-r", "--name-only", memory_head).decode().splitlines()
+                if cache_path in memory_paths and "recovery/NEXT.json" in memory_paths:
+                    cursor = json.loads(gs.git(root, "show", f"{memory_head}:recovery/NEXT.json"))
+                    if cursor.get("instance") == old["instance"] and cursor.get("revision", -1) <= old["revision"]:
+                        cache.write_bytes(gs.git(root, "show", f"{memory_head}:{cache_path}"))
+            if not cache.exists() and cache_path in paths:
                 cache.write_bytes(gs.git(root, "show", f"{head}:{cache_path}"))
             try:
                 semantic_recall.build(game, cache, model, pin)
