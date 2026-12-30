@@ -92,9 +92,23 @@ def require_prefix(previous, updated):
                 continue
             old = before.execute(f"SELECT * FROM {table} ORDER BY {order}")
             new = after.execute(f"SELECT * FROM {table} WHERE {order}<=? ORDER BY {order}", (last,))
+            from . import compaction
+            old_cache, new_cache = {}, {}
             for left, right in zip(old, new, strict=True):
-                if tuple(left) != tuple(right):
+                if table == "journal":
+                    left = compaction.recover(before, left, cache=old_cache)
+                    right = compaction.recover(after, right, cache=new_cache)
+                if dict(left) != dict(right):
                     raise ConflictError(f"confirmed {table} diverged from the remote checkpoint")
+        for table, key in (("session_exports", "session"), ("npr2_author_reviews", "session")):
+            if not before.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone():
+                continue
+            if not after.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone():
+                raise ConflictError(f"confirmed {table} missing")
+            for left in before.execute(f"SELECT * FROM {table}"):
+                right = after.execute(f"SELECT * FROM {table} WHERE {key}=?", (left[key],)).fetchone()
+                if right is None or dict(left) != dict(right):
+                    raise ConflictError(f"confirmed {table} diverged")
         for old in before.execute("SELECT * FROM rolls"):
             new = after.execute("SELECT * FROM rolls WHERE turn_id=? AND check_id=?",
                                 (old["turn_id"], old["check_id"])).fetchone()
