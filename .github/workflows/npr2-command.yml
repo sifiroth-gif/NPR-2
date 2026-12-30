@@ -26,19 +26,30 @@ jobs:
         id: mode
         run: |
           python - <<'PY'
-          import json, os
+          import json, os, subprocess
           m=json.load(open("CAMPAIGN.json"))
           if m["repository"]!="sifiroth-gif/NPR-2": raise SystemExit("wrong repo")
+          live=m["started"] is True and m["status"]=="active"
+          semantic=live
+          if live:
+              try:
+                  subprocess.run(["git","fetch","--quiet","--depth=1","origin","refs/heads/npr/chat"],check=True)
+                  request=json.loads(subprocess.check_output(["git","show","FETCH_HEAD:NPR_REQUEST.json"]))
+                  semantic=request.get("op")=="context"
+              except (OSError,ValueError,subprocess.CalledProcessError):
+                  # A failed hint must not suppress semantic recall.
+                  semantic=True
           with open(os.environ["GITHUB_OUTPUT"],"a") as out:
-              print("live="+str(m["started"] is True and m["status"]=="active").lower(),file=out)
+              print("live="+str(live).lower(),file=out)
+              print("semantic="+str(semantic).lower(),file=out)
           PY
       - uses: actions/cache@v4
-        if: steps.mode.outputs.live == 'true'
+        if: steps.mode.outputs.semantic == 'true'
         with:
           path: /tmp/npr2-e5
           key: npr2-e5-ffdcc22a9a5c973ef0470385cef91e1ecb461d9f
       - name: Prepare optional E5
-        if: steps.mode.outputs.live == 'true'
+        if: steps.mode.outputs.semantic == 'true'
         run: |
           python -m pip install 'numpy<3' 'onnxruntime<2' 'tokenizers<1' 'huggingface_hub<2'
           python -c "from rpg_engine import meaning; meaning.fetch('/tmp/npr2-e5')"
