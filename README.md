@@ -1,3 +1,3 @@
-# NPR-2 game state reservation
+# NPR-2 — пустая производная игровая память
 
-No game exists yet. The marker is not a playable snapshot, HOT, TURN or a SQLite database. Do not initialize before explicit player authorization and verified independent runtime.
+Новая кампания не начата. Журнал, NEXT, CHECKS и семантический индекс прежней кампании отсутствуют. После отдельного запуска свёртка создаст новые проекции.
