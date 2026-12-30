@@ -18,8 +18,18 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Determine staging mode
+        id: mode
+        run: |
+          python - <<'PY'
+          import os,json
+          m=json.load(open('CAMPAIGN.json'))
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f: print('staging='+str(m['status']=='unconfigured' and m['started'] is False).lower(),file=f)
+          PY
       - run: python -m rpg_engine.new_campaign
+        if: steps.mode.outputs.staging == 'true'
       - run: python -m unittest discover -s tests -p test_new_campaign.py -v
+        if: steps.mode.outputs.staging == 'true'
       - run: python -m unittest discover -s tests -p 'test_magic*.py' -v
       - run: python -m unittest discover -s tests -p test_npr2_context.py -v
       - run: python -m unittest discover -s tests -p test_author_ledger.py -v
@@ -28,7 +38,9 @@ jobs:
       - run: python -m unittest discover -s tests -p test_npr2_transport.py -v
       - run: python -m unittest discover -s tests -p test_npr2_echo.py -v
       - run: python -m unittest discover -s tests -p test_npr2_worker.py -v
+      - run: python -m unittest discover -s tests -p test_npr2_bootstrap.py -v
       - run: python -m rpg_engine.new_campaign
+        if: steps.mode.outputs.staging == 'true'
 
   e5:
     if: github.repository == 'sifiroth-gif/NPR-2'

@@ -58,9 +58,11 @@ class PublicTransportTests(unittest.TestCase):
 
     def test_production_gate(self):
         request={"schema":t.SCHEMA,"nonce":"test0001","base":"a"*40,"instance":"b"*64,"op":"context","payload":{}}
-        with patch.dict(os.environ,{"GITHUB_REPOSITORY":"sifiroth-gif/NPR-2"}):
+        import json
+        with tempfile.TemporaryDirectory() as folder, patch.dict(os.environ,{"GITHUB_REPOSITORY":"sifiroth-gif/NPR-2"}):
+            (Path(folder)/"CAMPAIGN.json").write_text(json.dumps({"repository":"sifiroth-gif/NPR-2","status":"unconfigured","started":False}))
             with self.assertRaisesRegex(ValueError,"not explicitly initialized"):
-                t.execute(request,ROOT)
+                t.execute(request,Path(folder))
 
 if __name__=="__main__":
     unittest.main()

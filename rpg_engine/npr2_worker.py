@@ -79,6 +79,10 @@ def work(code_root):
         if "NPR_REQUEST.json" not in paths:
             raise ValueError("no live command")
         request = json.loads(gs.git(root,"show",f"{head}:NPR_REQUEST.json"))
+    from . import npr2_bootstrap
+    if request.get("schema") == npr2_bootstrap.SCHEMA:
+        result = npr2_bootstrap.execute(request, code_root)
+        return {k:result[k] for k in ("nonce","revision","generation")}
     model = os.getenv("NPR2_E5_MODEL")
     semantic = None
     if model:
