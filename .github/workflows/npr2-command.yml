@@ -6,11 +6,13 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
-concurrency:
-  group: npr2-command-intake
-  cancel-in-progress: false
 jobs:
   command:
+    concurrency:
+      group: npr2-command-intake
+      cancel-in-progress: false
+    outputs:
+      live: ${{ steps.mode.outputs.live }}
     if: github.repository == 'sifiroth-gif/NPR-2' && (github.ref == 'refs/heads/npr/chat' || github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -26,19 +28,30 @@ jobs:
         id: mode
         run: |
           python - <<'PY'
-          import json, os
+          import json, os, subprocess
           m=json.load(open("CAMPAIGN.json"))
           if m["repository"]!="sifiroth-gif/NPR-2": raise SystemExit("wrong repo")
+          live=m["started"] is True and m["status"]=="active"
+          semantic=live
+          if live:
+              try:
+                  subprocess.run(["git","fetch","--quiet","--depth=1","origin","refs/heads/npr/chat"],check=True)
+                  request=json.loads(subprocess.check_output(["git","show","FETCH_HEAD:NPR_REQUEST.json"]))
+                  semantic=request.get("op")=="context"
+              except (OSError,ValueError,subprocess.CalledProcessError):
+                  # A failed hint must not suppress semantic recall.
+                  semantic=True
           with open(os.environ["GITHUB_OUTPUT"],"a") as out:
-              print("live="+str(m["started"] is True and m["status"]=="active").lower(),file=out)
+              print("live="+str(live).lower(),file=out)
+              print("semantic="+str(semantic).lower(),file=out)
           PY
       - uses: actions/cache@v4
-        if: steps.mode.outputs.live == 'true'
+        if: steps.mode.outputs.semantic == 'true'
         with:
           path: /tmp/npr2-e5
           key: npr2-e5-ffdcc22a9a5c973ef0470385cef91e1ecb461d9f
       - name: Prepare optional E5
-        if: steps.mode.outputs.live == 'true'
+        if: steps.mode.outputs.semantic == 'true'
         run: |
           python -m pip install 'numpy<3' 'onnxruntime<2' 'tokenizers<1' 'huggingface_hub<2'
           python -c "from rpg_engine import meaning; meaning.fetch('/tmp/npr2-e5')"
@@ -50,3 +63,36 @@ jobs:
         run: |
           if [ -f /tmp/npr2-e5/MODEL.json ]; then export NPR2_E5_MODEL=/tmp/npr2-e5; fi
           python -m rpg_engine.npr2_worker
+
+  fold:
+    needs: command
+    if: needs.command.outputs.live == 'true'
+    concurrency:
+      group: npr2-live-memory-fold
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/cache@v4
+        with:
+          path: /tmp/npr2-e5
+          key: npr2-e5-ffdcc22a9a5c973ef0470385cef91e1ecb461d9f
+      - name: Prepare E5 for memory fold
+        run: |
+          python -m pip install 'numpy<3' 'onnxruntime<2' 'tokenizers<1' 'huggingface_hub<2'
+          python -c "from rpg_engine import meaning; meaning.fetch('/tmp/npr2-e5')"
+        continue-on-error: true
+      - name: Fold confirmed journal into NEXT and semantic index
+        env:
+          NPR2_GITHUB_TOKEN: ${{ github.token }}
+          NPR_E5_THREADS: '2'
+        run: |
+          if [ -f /tmp/npr2-e5/MODEL.json ]; then export NPR2_E5_MODEL=/tmp/npr2-e5; fi
+          python -m rpg_engine.npr2_fold
