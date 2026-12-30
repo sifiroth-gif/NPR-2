@@ -1,18 +1,26 @@
 {
   "schema": "npr2-git/1",
-  "nonce": "alastair-s01-t047-repair-context",
-  "base": "bf473f5a342d17824363efff2da8f522ea3df7e1",
+  "nonce": "alastair-s01-t063-roll",
+  "base": "79f22e7901041e040196073864f43f0734d19beb",
   "instance": "4b00ea1e1fddf55f4e1b7238dc980abf31abd413d85b0ea2430946d44be6c51a",
-  "op": "context",
+  "op": "roll",
   "payload": {
-    "query": "Все процессы, подлежащие рассмотрению до прибытия в Йорк первого сентября",
-    "subjects": [
-      "alastair",
-      "gideon",
-      "nell"
-    ],
-    "until": "1830-09-01T13:15:00",
-    "recent": 2,
-    "limit": 20
+    "contract": {
+      "schema": "npr2-magic-check/1",
+      "turn_id": "s01.text.063",
+      "check_id": "acus-ferrea-01",
+      "revision": 62,
+      "effect": "Acus ferrea: превращение деревянной спички в стальную иглу",
+      "mode": "cast",
+      "availability": "author_reconstruction",
+      "knowledge": "theory",
+      "missing": [],
+      "evidence": "Демонстрация Харт, формула и движение объяснены, первая попытка конкретного превращения; хорошая общая подготовка и подходящая палочка, точное движение, но нет подтверждённой практики этого эффекта.",
+      "chance": 58,
+      "success": "Полное превращение в металлическую иглу, возможны небольшие дефекты формы.",
+      "failure": "Неполное превращение: изменение поверхности, части материала или формы; без опасных последствий при обычном ходе.",
+      "status": "check",
+      "digest": "bf5ff14ba76e60ca1017dd739ae560931fd045f883e74df9cf2b195a724814fc"
+    }
   }
 }
