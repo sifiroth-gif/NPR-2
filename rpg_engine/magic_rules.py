@@ -106,7 +106,7 @@ def resolve(contract, receipt=None):
                 receipt.get("check_id") != request["check_id"] or
                 type(receipt.get("base_revision")) is not int or
                 receipt["base_revision"] != request["expected_revision"] or
-                receipt.get("spec") != expected):
+                _digest(receipt.get("spec")) != _digest(expected)):
             raise ValueError("roll receipt does not match fixed contract")
         result = receipt.get("result")
         if not isinstance(result, dict):
