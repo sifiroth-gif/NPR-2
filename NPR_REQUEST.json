@@ -1,13 +1,26 @@
 {
   "schema": "npr2-git/1",
-  "nonce": "alastair-s02-t040-context",
-  "base": "37010bc5120c228e113ec326ed0dab85fd4b28c1",
+  "nonce": "alastair-s02-t055-roll",
+  "base": "f94e2f85064a67259c05a6f68cb993674c7ac892",
   "instance": "4b00ea1e1fddf55f4e1b7238dc980abf31abd413d85b0ea2430946d44be6c51a",
-  "op": "context",
+  "op": "roll",
   "payload": {
-    "query": "Нелл Луиза подготовка к СОВ, продолжение времени, библиотека Морден, письма",
-    "until": "1830-09-10T12:00:00",
-    "recent": 3,
-    "limit": 8
+    "contract": {
+      "schema": "npr2-magic-check/1",
+      "turn_id": "s02.text.055",
+      "check_id": "protego.flint",
+      "revision": 276,
+      "effect": "Protego против Риктусемпры Флинта с трёх шагов",
+      "mode": "cast",
+      "availability": "established",
+      "knowledge": "practised",
+      "missing": [],
+      "evidence": "Базовое практическое владение по домашнему обучению; атака видима и ожидаема, но герой намеренно ждёт до последнего мгновения; близкая дистанция и отсутствие подтверждённого дуэльного опыта. Базовый шанс 60, поправка -5 за позднее начало.",
+      "chance": 55,
+      "success": "Щит успевает возникнуть, Риктусемпра отклоняется в камин, герой не поражён.",
+      "failure": "Щит запаздывает, Риктусемпра поражает героя, вызывая непроизвольный смех и кратковременную потерю точности движений; дальнейшие действия открыты.",
+      "status": "check",
+      "digest": "3555fe0eddd34f75bd7ef4a861ef49d7f75cbf2fe94c3fa8bfcb4abe61d92eb8"
+    }
   }
 }
