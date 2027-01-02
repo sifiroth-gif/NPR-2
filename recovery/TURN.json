@@ -42,6 +42,43 @@
         },
         "predecessor": null
       }
+    },
+    {
+      "schema": "npr2-git/1",
+      "nonce": "alastair-s02-t005",
+      "base": "bafed8ae62a96f09e90a09db8161803c4e75f910",
+      "instance": "4b00ea1e1fddf55f4e1b7238dc980abf31abd413d85b0ea2430946d44be6c51a",
+      "op": "direct",
+      "payload": {
+        "packet": {
+          "id": "s02.text.005",
+          "expected_revision": 226,
+          "at": "1830-09-08T09:06:20",
+          "location": "Хогвартс, кабинет защиты от тёмных искусств",
+          "player_input": "Позволите попробовать?",
+          "input_mode": "in_character",
+          "text": "— Позволю. Подойдите.\n\nКелли жестом указал на стол, но сам остался рядом.\n\n— Только не снимайте наложенных чар. Иначе следующему ученику достанутся три обыкновенные дверные ручки.",
+          "scene": {
+            "id": "s02.school.wednesday.defence.lesson",
+            "actors": [
+              "alastair"
+            ],
+            "beat": "discovery",
+            "focus": "Келли допускает Аластара к исследованию, сохраняя условия задания"
+          },
+          "magic_checks": [],
+          "events": [
+            {
+              "id": "s02.school.wednesday.defence.alastair.permission",
+              "at": "1830-09-08T09:06:20",
+              "summary": "Аластар попросил разрешения попробовать. Келли разрешил подойти и исследовать ручки, запретил снимать наложенные чары, чтобы сохранить упражнение для других учеников. Аластар пока не подошёл и не применял заклинаний.",
+              "visibility": "player_known",
+              "operations": []
+            }
+          ]
+        },
+        "predecessor": "alastair-s02-t004"
+      }
     }
   ]
 }
